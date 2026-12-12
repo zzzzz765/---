@@ -1,4 +1,4 @@
-const CLOUD_URL='';/* ← 部署 Apps Script 後，把 /exec 網址貼在這裡（見 cloud/Code.gs）。留空＝不啟用課堂功能 */
+const CLOUD_URL='https://script.google.com/macros/s/AKfycbxf55GKvvfBe0_8Ggqqrg5KSeqcFEkFMNEWoHuvTTVQ-i3sIb19xwdyPHAFmMFbu8ZL/exec';/* ← 部署 Apps Script 後，把 /exec 網址貼在這裡（見 cloud/Code.gs）。留空＝不啟用課堂功能 */
 /* ===== 課堂功能：學生加入／交件，老師開班／查看（驗證全部在後端） ===== */
 const CL={room:'',nick:'',label:'',sent:false};
 try{const o=JSON.parse(localStorage.getItem('wf_class')||'null');if(o&&o.room){CL.room=o.room;CL.nick=o.nick||'';CL.label=o.label||''}}catch(e){}
