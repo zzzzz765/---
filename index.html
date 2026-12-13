@@ -1766,8 +1766,8 @@ ${info?'<p class="mute small">開始新遊戲後，進入第一天時會覆蓋�
 
 const CLOUD_URL='';/* ← 部署 Apps Script 後，把 /exec 網址貼在這裡（見 cloud/Code.gs）。留空＝不啟用課堂功能 */
 /* ===== 課堂功能：學生加入／交件，老師開班／查看（驗證全部在後端） ===== */
-const CL={room:'',nick:'',label:'',sent:false};
-try{const o=JSON.parse(localStorage.getItem('wf_class')||'null');if(o&&o.room){CL.room=o.room;CL.nick=o.nick||'';CL.label=o.label||''}}catch(e){}
+const CL={room:'',nick:'',label:'',token:'',sent:false};
+try{const o=JSON.parse(localStorage.getItem('wf_class')||'null');if(o&&o.room){CL.room=o.room;CL.nick=o.nick||'';CL.label=o.label||'';CL.token=o.token||''}}catch(e){}
 const escH=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cloudOn=()=>!!CLOUD_URL;
 async function cloud(req){
@@ -1775,7 +1775,7 @@ async function cloud(req){
   try{const r=await fetch(CLOUD_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(req)});return await r.json()}
   catch(e){return {ok:false,err:'net'}}
 }
-const ERRTXT={no_room:'找不到這個房間代碼，或房間已關閉。',auth:'房間代碼或管理碼不正確。',locked:'輸入錯誤次數太多，請 15 分鐘後再試。',rate:'建立房間太頻繁，請稍後再試。',net:'連不上課堂伺服器，請檢查網路。',off:'課堂功能尚未啟用。',busy:'伺服器忙碌，請再試一次。',full:'這個房間的資料已滿。',too_big:'資料太大。',server:'伺服器發生問題，請稍後再試。'};
+const ERRTXT={no_room:'找不到這個房間代碼，或房間已關閉。',auth:'房間代碼或管理碼不正確。',locked:'輸入錯誤次數太多，請 15 分鐘後再試。',rate:'操作太頻繁，請稍後再試。',net:'連不上課堂伺服器，請檢查網路。',off:'課堂功能尚未啟用。',busy:'伺服器忙碌，請再試一次。',full:'這個房間的資料已滿。',too_big:'資料太大。',server:'伺服器發生問題，請稍後再試。',session:'房間連線已失效，請重新加入房間。',duplicate:'這份遊戲結果已經送出過了。'};
 const errMsg=r=>ERRTXT[r&&r.err]||'發生問題，請再試一次。';
 const normC=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 
@@ -1793,13 +1793,13 @@ G.classJoin=async()=>{
   const room=normC($('#clRoom').value),nick=$('#clNick').value.trim();
   if(room.length!==6){$('#clMsg').textContent='房間代碼是 6 個字。';return}
   $('#clMsg').textContent='確認中…';
-  const r=await cloud({a:'join',room});
+  const r=await cloud({a:'join',room,nick});
   if(!r.ok){$('#clMsg').textContent=errMsg(r);return}
-  CL.room=room;CL.nick=nick||'匿名';CL.label=r.label||'';
-  try{localStorage.setItem('wf_class',JSON.stringify({room:CL.room,nick:CL.nick,label:CL.label}))}catch(e){}
+  CL.room=room;CL.nick=r.nick||nick||'匿名';CL.label=r.label||'';CL.token=r.token||'';
+  try{localStorage.setItem('wf_class',JSON.stringify({room:CL.room,nick:CL.nick,label:CL.label,token:CL.token}))}catch(e){}
   $('#sheet').hidden=true;G.toast('已加入房間 '+room);G.intro();
 };
-G.classLeave=()=>{CL.room='';CL.nick='';CL.label='';try{localStorage.removeItem('wf_class')}catch(e){}$('#sheet').hidden=true;G.intro()};
+G.classLeave=()=>{CL.room='';CL.nick='';CL.label='';CL.token='';try{localStorage.removeItem('wf_class')}catch(e){}$('#sheet').hidden=true;G.intro()};
 function classBadge(){
   const st=(cloudOn()&&CL.room)?`<p class="mute small">已加入房間 <b>${escH(CL.room)}</b>${CL.label?'（'+escH(CL.label)+'）':''}・暱稱「${escH(CL.nick)}」。遊戲結束後會自動送出匿名結算。</p>`:'';
   return `<div class="row" style="margin:10px 0 0">${classBtn()}</div>${st}`;
@@ -1824,7 +1824,7 @@ function cloudPayload(){
 async function cloudSubmit(){
   if(!cloudOn()||!CL.room||CL.sent||!S||!S.ins)return;
   CL.sent=true;
-  const r=await cloud({a:'submit',room:CL.room,nick:CL.nick,data:cloudPayload()});
+  const r=await cloud({a:'submit',room:CL.room,token:CL.token,data:cloudPayload()});
   const el=$('#clSent');if(el)el.textContent=r.ok?'已送出匿名結算給老師。':'送出失敗：'+errMsg(r);
   if(!r.ok)CL.sent=false;
 }
